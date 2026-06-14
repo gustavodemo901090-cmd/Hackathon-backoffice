@@ -1,200 +1,210 @@
-# API Node.js — Portal de Estágios UniALFA
+# Portal de Estágios — UniALFA
 
-API RESTful desenvolvida em Node.js + TypeScript para o Portal de Estágios da UniALFA. Serve como camada intermediária entre o Front-end PHP, Back Office Java e o banco de dados MySQL.
-
----
-
-## Stack
-
-- **Node.js** + **TypeScript**
-- **Express** — framework HTTP
-- **TypeORM** — ORM com suporte a migrations
-- **MySQL** — banco de dados
-- **Zod** — validação de schemas
-- **Helmet** + **CORS** — segurança e controle de acesso
-- **Morgan** — logs de requisição
+Sistema desktop de back office para gestão de estágios universitários, desenvolvido em Java Swing com arquitetura em camadas (Model / DAO / Service / GUI) e banco de dados MySQL.
 
 ---
 
-## Instalação
+## Tecnologias
 
-### 1. Clone e instale as dependências
+| Item | Versão |
+|------|--------|
+| Java | 21 |
+| Maven | 3.x |
+| MySQL Connector/J | 8.3.0 |
+| MySQL | 8.x |
 
-```bash
-npm install
+---
+
+## Arquitetura
+
+```
+br.edu.unialfa
+├── Main.java                        ← ponto de entrada (abre LoginGui)
+├── model/
+│   ├── EntidadeBase.java            ← classe abstrata base
+│   ├── Pessoa.java                  ← classe abstrata base
+│   ├── Aluno.java
+│   ├── Empresa.java
+│   ├── Vaga.java
+│   ├── Candidatura.java
+│   ├── Usuario.java                 ← usuário do back office
+│   ├── PerfilAcesso.java            ← enum: ADMIN, COORDENADOR, OPERADOR
+│   ├── StatusEmpresa.java           ← enum: PENDENTE, APROVADA, REJEITADA, BLOQUEADA
+│   ├── StatusVaga.java
+│   └── StatusCandidatura.java       ← enum: PENDENTE, EM_ANALISE, APROVADO, REPROVADO
+├── dao/
+│   ├── Dao.java                     ← classe base com getConnection()
+│   ├── IAlunoDAO.java               ← interface (SOLID DIP)
+│   ├── IEmpresaDAO.java
+│   ├── IVagaDAO.java
+│   ├── ICandidaturaDAO.java
+│   ├── IUsuarioDAO.java
+│   ├── AlunoDAO.java
+│   ├── EmpresaDAO.java
+│   ├── VagaDAO.java
+│   ├── CandidaturaDAO.java
+│   └── UsuarioDAO.java
+├── service/                         ← regras de negócio e validações
+│   ├── AlunoService.java
+│   ├── EmpresaService.java
+│   ├── VagaService.java
+│   ├── CandidaturaService.java
+│   └── UsuarioService.java
+├── gui/
+│   ├── PainelDefault.java           ← interface com helper painelAdd()
+│   ├── LoginGui.java                ← tela de autenticação
+│   ├── PrincipalGui.java            ← janela principal com menu
+│   ├── AlunoGui.java
+│   ├── EmpresaGui.java
+│   ├── VagaGui.java
+│   └── CandidaturaGui.java
+├── util/
+│   ├── ConnectionFactory.java       ← singleton; lê db.properties
+│   ├── ImportadorAlunoTXT.java      ← importação em lote via arquivo .txt
+│   ├── Relatorio.java               ← interface (SOLID OCP)
+│   ├── RelatorioBase.java           ← classe abstrata com helpers de formatação
+│   ├── RelatorioAlunos.java
+│   ├── RelatorioEmpresas.java
+│   ├── RelatorioVagas.java
+│   └── RelatorioCandidaturas.java
+└── exception/
+    ├── PortalException.java
+    └── ValidacaoException.java
 ```
 
-### 2. Configure as variáveis de ambiente
+### Princípios SOLID aplicados
 
-```bash
-cp .env.example .env
-```
+| Princípio | Onde |
+|-----------|------|
+| **SRP** — responsabilidade única | Cada classe `Relatorio*` gera apenas seu tipo de relatório |
+| **OCP** — aberto para extensão | Novo relatório = nova classe que implementa `Relatorio`; nenhuma classe existente é alterada |
+| **DIP** — inversão de dependência | Services dependem de interfaces `IDAO`, não das implementações concretas |
 
-Edite o arquivo `.env` com as credenciais do seu banco MySQL:
+---
 
-```env
-PORT=3000
-NODE_ENV=development
+## Pré-requisitos
 
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASS=sua_senha
-DB_NAME=portal_estagios
-```
+- JDK 21+
+- Maven 3.6+
+- MySQL 8.x rodando localmente
 
-### 3. Crie o banco de dados
+---
+
+## Configuração do Banco de Dados
+
+**1. Criar o banco e as tabelas** (arquivo `src/main/resources/sql/create_tables.sql`):
 
 ```sql
-CREATE DATABASE portal_estagios CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS portal_estagios
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE portal_estagios;
 ```
 
-### 4. Execute as migrations
+**2. Executar também** `src/main/resources/sql/usuarios.sql` para criar a tabela de usuários e os acessos iniciais.
 
+**3. Configurar a conexão** em `src/main/resources/db.properties`:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/portal_estagios?useSSL=false&serverTimezone=America/Sao_Paulo&allowPublicKeyRetrieval=true
+db.username=root
+db.password=
+```
+
+---
+
+## Como Executar
+
+**Pelo Maven:**
 ```bash
-npm run migration:run
+mvn clean package
+java -jar target/portal-estagios.jar
 ```
 
-### 5. Execute os seeds (opcional)
+**Pela IDE (IntelliJ / Eclipse):**
 
-```bash
-npm run seed
-```
-
-### 6. Inicie o servidor em modo desenvolvimento
-
-```bash
-npm run dev
-```
+Execute a classe `br.edu.unialfa.Main`.
 
 ---
 
-## Scripts disponíveis
+## Usuários padrão
 
-| Script | Descrição |
-|---|---|
-| `npm run dev` | Inicia em modo desenvolvimento com hot-reload |
-| `npm run build` | Compila TypeScript para `dist/` |
-| `npm start` | Inicia a versão compilada |
-| `npm run migration:run` | Executa as migrations pendentes |
-| `npm run migration:revert` | Reverte a última migration |
-| `npm run migration:generate` | Gera nova migration baseada nas entidades |
-| `npm run seed` | Popula o banco com dados de teste |
+| Login | Senha | Perfil |
+|-------|-------|--------|
+| admin | admin123 | Administrador |
+| coord | coord123 | Coordenador |
+| operador | op123 | Operador |
 
 ---
 
-## Estrutura do projeto
+## Funcionalidades
+
+### Autenticação
+- Tela de login com validação de usuário e senha
+- Perfis de acesso: Administrador, Coordenador, Operador
+- Nome e perfil do usuário exibidos na barra inferior após login
+
+### Alunos
+- Cadastro, edição e exclusão de alunos
+- Pesquisa por nome ou matrícula
+- Marcar aluno como **Apto** ou **Inapto** para estágio
+- Importação em lote via arquivo `.txt`
+- Geração de arquivo de exemplo para importação
+
+### Empresas
+- Cadastro, edição e exclusão de empresas
+- Pesquisa por razão social, nome fantasia ou CNPJ
+- Fluxo de status:
+  ```
+  PENDENTE → APROVADA
+  PENDENTE → REJEITADA
+  APROVADA → BLOQUEADA
+  BLOQUEADA → APROVADA  (reativar)
+  ```
+
+### Vagas
+- Cadastro, edição e exclusão de vagas
+- Vinculação à empresa cadastrada
+- Controle de status e valor de bolsa
+
+### Candidaturas
+- Registro de candidatura (aluno + vaga)
+- Fluxo de status:
+  ```
+  PENDENTE → EM_ANALISE → APROVADO
+                        → REPROVADO
+  ```
+
+### Relatórios
+Gerados em arquivo `.txt` via menu **Relatórios**:
+- Relatório de Alunos
+- Relatório de Empresas
+- Relatório de Vagas
+- Relatório de Candidaturas
+
+---
+
+## Importação de Alunos via TXT
+
+O arquivo deve seguir o formato CSV com ponto e vírgula. A primeira linha é o cabeçalho e é ignorada:
 
 ```
-src/
-├── config/
-│   └── data-source.ts       # Configuração do TypeORM/MySQL
-├── controllers/             # Camada de controle (req/res)
-├── services/                # Regras de negócio
-├── entities/                # Entidades TypeORM
-├── routes/                  # Definição das rotas
-├── middlewares/             # Error handler, validação
-├── schemas/                 # Schemas Zod
-├── errors/                  # Classe AppError
-├── migrations/              # Migrations do banco
-├── seeds/                   # Dados de teste
-└── server.ts                # Entry point
+matricula;nome;email;curso;periodo
+20240099;Joao Silva;joao.silva@aluno.unialfa.com.br;Ciencia da Computacao;5
+20240100;Maria Santos;maria.santos@aluno.unialfa.com.br;Sistemas de Informacao;3
 ```
 
----
-
-## Endpoints
-
-### Alunos — `/api/alunos`
-
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/alunos` | Cadastrar aluno |
-| GET | `/api/alunos` | Listar todos os alunos |
-| GET | `/api/alunos/:id` | Buscar aluno por ID |
-| PUT | `/api/alunos/:id` | Atualizar aluno |
-| DELETE | `/api/alunos/:id` | Remover aluno |
-
-### Empresas — `/api/empresas`
-
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/empresas` | Cadastrar empresa |
-| GET | `/api/empresas` | Listar todas as empresas |
-| GET | `/api/empresas/:id` | Buscar empresa por ID |
-| PUT | `/api/empresas/:id` | Atualizar empresa |
-| DELETE | `/api/empresas/:id` | Remover empresa |
-| PATCH | `/api/empresas/:id/aprovar` | Aprovar empresa |
-| PATCH | `/api/empresas/:id/bloquear` | Bloquear empresa |
-
-### Vagas — `/api/vagas`
-
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/vagas` | Criar vaga |
-| GET | `/api/vagas` | Listar todas as vagas |
-| GET | `/api/vagas/ativas` | Listar vagas ativas |
-| GET | `/api/vagas/empresa/:empresaId` | Listar vagas por empresa |
-| GET | `/api/vagas/:id` | Buscar vaga por ID |
-| PUT | `/api/vagas/:id` | Atualizar vaga |
-| DELETE | `/api/vagas/:id` | Remover vaga |
-
-### Candidaturas — `/api/candidaturas`
-
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/candidaturas` | Realizar candidatura |
-| GET | `/api/candidaturas` | Listar todas as candidaturas |
-| GET | `/api/candidaturas/:id` | Buscar candidatura por ID |
-| PUT | `/api/candidaturas/:id` | Atualizar status da candidatura |
-| DELETE | `/api/candidaturas/:id` | Remover candidatura |
-
-### Notificações — `/api/notificacoes`
-
-| Método | Rota | Descrição |
-|---|---|---|
-| GET | `/api/notificacoes` | Listar notificações (`?alunoId=uuid` opcional) |
-| PATCH | `/api/notificacoes/:id/lida` | Marcar notificação como lida |
+Use o botão **"Exemplo de Importacao"** na tela de Alunos para gerar um arquivo modelo.
 
 ---
 
-## Padrão de resposta
+## Regras de Integridade
 
-**Sucesso:**
-```json
-{
-  "success": true,
-  "data": {}
-}
-```
+O sistema impede exclusões que violariam chaves estrangeiras e exibe mensagens amigáveis:
 
-**Erro:**
-```json
-{
-  "success": false,
-  "message": "Mensagem de erro"
-}
-```
-
----
-
-## Regras de negócio
-
-- Empresa com status `PENDENTE` ou `BLOQUEADA` não pode criar vagas
-- Vaga com status `ENCERRADA` não aceita novas candidaturas
-- Aluno não pode se candidatar duas vezes à mesma vaga
-- Aluno deve ter `aptoEstagio = true` para se candidatar
-- Ao realizar uma candidatura, o aluno recebe uma notificação automática
-- Ao atualizar o status de uma candidatura, o aluno recebe uma notificação
-
----
-
-## Enums
-
-**Empresa — status:** `PENDENTE` | `APROVADA` | `BLOQUEADA`
-
-**Vaga — modalidade:** `PRESENCIAL` | `REMOTO` | `HIBRIDO`
-
-**Vaga — status:** `ATIVA` | `ENCERRADA`
-
-**Candidatura — status:** `PENDENTE` | `EM_ANALISE` | `APROVADA` | `REPROVADA`
+| Ação bloqueada | Motivo |
+|----------------|--------|
+| Excluir aluno | Existem candidaturas vinculadas |
+| Excluir empresa | Existem vagas vinculadas |
+| Excluir vaga | Existem candidaturas vinculadas |
+| Cadastrar aluno duplicado | Matrícula ou CPF já existente |
+| Cadastrar empresa duplicada | CNPJ já existente |
