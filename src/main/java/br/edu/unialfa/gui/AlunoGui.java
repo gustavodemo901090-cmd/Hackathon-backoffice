@@ -273,13 +273,13 @@ public class AlunoGui extends JFrame implements PainelDefault {
         if (!destino.getName().endsWith(".txt"))
             destino = new File(destino.getAbsolutePath() + ".txt");
         try (PrintWriter pw = new PrintWriter(new OutputStreamWriter(new FileOutputStream(destino), StandardCharsets.UTF_8))) {
-            pw.println("nome;email;curso;periodo");
-            pw.println("Joao Silva;joao.silva@aluno.unialfa.com.br;Ciencia da Computacao;5");
-            pw.println("Maria Santos;maria.santos@aluno.unialfa.com.br;Sistemas de Informacao;3");
-            pw.println("Pedro Alves;pedro.alves@aluno.unialfa.com.br;Engenharia de Software;7");
+            pw.println("nome;email;telefone;curso;periodo");
+            pw.println("Joao Silva;joao.silva@aluno.unialfa.com.br;44999991234;Ciencia da Computacao;5");
+            pw.println("Maria Santos;maria.santos@aluno.unialfa.com.br;44988884321;Sistemas de Informacao;3");
+            pw.println("Pedro Alves;pedro.alves@aluno.unialfa.com.br;;Engenharia de Software;7");
             JOptionPane.showMessageDialog(this,
                 "Arquivo de exemplo gerado com sucesso!\n" + destino.getAbsolutePath()
-                + "\n\nFormato: nome;email;curso;periodo",
+                + "\n\nFormato: nome;email;telefone;curso;periodo\n(telefone pode ficar em branco)",
                 "Exemplo gerado", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Erro ao gerar arquivo:\n" + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);

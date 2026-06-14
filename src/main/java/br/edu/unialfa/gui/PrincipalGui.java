@@ -245,30 +245,62 @@ public class PrincipalGui extends JFrame {
     // --- relatórios usando interface Relatorio (OCP) ---
 
     private void gerarRelatorio(String tipo) {
+        // 1. Selecionar formato
+        String[] opcoes = {"TXT", "PDF", "CSV"};
+        int escolha = JOptionPane.showOptionDialog(this,
+                "Selecione o formato do relatorio:", "Formato do Relatorio",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, opcoes, opcoes[0]);
+        if (escolha < 0) return;
+        String formato = opcoes[escolha].toLowerCase();
+
+        // 2. Definir nome sugerido e abrir seletor de arquivo
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Salvar relatorio");
         String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        String nomeRelatorio = tipo.equals("vagas") ? "vagas_disponiveis" : tipo;
-        fc.setSelectedFile(new File("relatorio_" + nomeRelatorio + "_" + ts + ".txt"));
+        String nomeBase = tipo.equals("vagas") ? "vagas_disponiveis" : tipo;
+        fc.setSelectedFile(new File("relatorio_" + nomeBase + "_" + ts + "." + formato));
         if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File destino = fc.getSelectedFile();
+
+        // 3. Gerar usando a implementação correta (OCP + polimorfismo)
         try {
-            Relatorio relatorio = switch (tipo) {
-                case "empresas"    -> new RelatorioEmpresas(novoEmpresaService().listarTodas());
-                case "alunos"      -> new RelatorioAlunos(novoAlunoService().listarTodos());
-                case "vagas"       -> new RelatorioVagas(
-                        novoVagaService().filtrarPorStatus(StatusVaga.ATIVA));
-                case "candidaturas"-> new RelatorioCandidaturas(novoCandidaturaService().listarTodas());
-                default            -> throw new PortalException("Tipo de relatorio desconhecido.");
-            };
+            Relatorio relatorio = criarRelatorio(tipo, formato);
             relatorio.gerar(destino);
             JOptionPane.showMessageDialog(this,
-                "Relatorio gerado com sucesso!\n" + destino.getAbsolutePath(),
-                "Sucesso", JOptionPane.INFORMATION_MESSAGE);
+                    "Relatorio gerado com sucesso!\n" + destino.getAbsolutePath(),
+                    "Sucesso", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this,
-                "Erro ao gerar relatorio:\n" + ex.getMessage(),
-                "Erro", JOptionPane.ERROR_MESSAGE);
+                    "Erro ao gerar relatorio:\n" + ex.getMessage(),
+                    "Erro", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private Relatorio criarRelatorio(String tipo, String formato) throws PortalException {
+        return switch (formato) {
+            case "txt" -> switch (tipo) {
+                case "empresas"     -> new RelatorioEmpresas(novoEmpresaService().listarTodas());
+                case "alunos"       -> new RelatorioAlunos(novoAlunoService().listarTodos());
+                case "vagas"        -> new RelatorioVagas(novoVagaService().filtrarPorStatus(StatusVaga.ATIVA));
+                case "candidaturas" -> new RelatorioCandidaturas(novoCandidaturaService().listarTodas());
+                default             -> throw new PortalException("Tipo desconhecido: " + tipo);
+            };
+            case "pdf" -> switch (tipo) {
+                case "empresas"     -> new RelatorioEmpresasPDF(novoEmpresaService().listarTodas());
+                case "alunos"       -> new RelatorioAlunosPDF(novoAlunoService().listarTodos());
+                case "vagas"        -> new RelatorioVagasPDF(novoVagaService().filtrarPorStatus(StatusVaga.ATIVA));
+                case "candidaturas" -> new RelatorioCandidaturasPDF(novoCandidaturaService().listarTodas());
+                default             -> throw new PortalException("Tipo desconhecido: " + tipo);
+            };
+            case "csv" -> switch (tipo) {
+                case "empresas"     -> new RelatorioEmpresasCSV(novoEmpresaService().listarTodas());
+                case "alunos"       -> new RelatorioAlunosCSV(novoAlunoService().listarTodos());
+                case "vagas"        -> new RelatorioVagasCSV(novoVagaService().filtrarPorStatus(StatusVaga.ATIVA));
+                case "candidaturas" -> new RelatorioCandidaturasCSV(novoCandidaturaService().listarTodas());
+                default             -> throw new PortalException("Tipo desconhecido: " + tipo);
+            };
+            default -> throw new PortalException("Formato desconhecido: " + formato);
+        };
     }
 }

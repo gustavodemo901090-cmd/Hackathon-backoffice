@@ -67,14 +67,15 @@ public class ImportadorAlunoTXT {
 
     private Aluno parsearLinha(String linha) throws Exception {
         String[] campos = linha.split(";", -1);
-        if (campos.length != 4) {
-            throw new Exception("Formato invalido. Esperado: nome;email;curso;periodo");
+        if (campos.length != 5) {
+            throw new Exception("Formato invalido. Esperado: nome;email;telefone;curso;periodo");
         }
 
-        String nome   = campos[0].trim();
-        String email  = campos[1].trim();
-        String curso  = campos[2].trim();
-        String periodoTexto = campos[3].trim();
+        String nome        = campos[0].trim();
+        String email       = campos[1].trim();
+        String telefone    = TelefoneUtil.apenasDigitos(campos[2].trim());
+        String curso       = campos[3].trim();
+        String periodoTexto = campos[4].trim();
 
         if (nome.isBlank())  throw new Exception("Nome em branco.");
         if (email.isBlank()) throw new Exception("E-mail em branco.");
@@ -90,6 +91,7 @@ public class ImportadorAlunoTXT {
         Aluno aluno = new Aluno();
         aluno.setNome(nome);
         aluno.setEmail(email);
+        aluno.setTelefone(telefone);
         aluno.setCurso(curso);
         aluno.setPeriodo(periodo);
         aluno.setAptoEstagio(false);
