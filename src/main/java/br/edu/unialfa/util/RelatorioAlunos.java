@@ -28,9 +28,9 @@ public class RelatorioAlunos extends RelatorioBase {
             for (Aluno a : dados) {
                 bw.write(String.format("%-5d %-35s %-35s %-30s %-5d %-5s%n",
                         a.getId(),
-                        truncar(a.getNome(), 34),
-                        truncar(a.getEmail(), 34),
-                        truncar(a.getCurso(), 29),
+                        a.getNome(),
+                        a.getEmail(),
+                        a.getCurso(),
                         a.getPeriodo(),
                         a.isAptoEstagio() ? "Sim" : "Nao"));
             }

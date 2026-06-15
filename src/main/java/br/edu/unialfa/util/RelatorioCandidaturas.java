@@ -22,18 +22,19 @@ public class RelatorioCandidaturas extends RelatorioBase {
     public File gerar(File destino) throws IOException {
         try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(destino), StandardCharsets.UTF_8))) {
             cabecalho(bw, "RELATORIO DE CANDIDATURAS");
-            bw.write(String.format("%-5s %-30s %-30s %-12s %-12s%n",
-                    "ID", "Aluno", "Vaga", "Data", "Status"));
-            separador(bw, 92);
+            bw.write(String.format("%-5s %-30s %-30s %-12s %-12s %-30s%n",
+                    "ID", "Aluno", "Vaga", "Data", "Status", "Observacao"));
+            separador(bw, 122);
             for (Candidatura c : dados) {
                 String aluno = c.getAluno() != null ? c.getAluno().getNome() : "N/A";
                 String vaga  = c.getVaga()  != null ? c.getVaga().getTitulo()  : "N/A";
-                bw.write(String.format("%-5d %-30s %-30s %-12s %-12s%n",
+                bw.write(String.format("%-5d %-30s %-30s %-12s %-12s %-30s%n",
                         c.getId(),
-                        truncar(aluno, 29),
-                        truncar(vaga, 29),
+                        aluno,
+                        vaga,
                         c.getDataCandidatura(),
-                        c.getStatus().getDescricao()));
+                        c.getStatus().getDescricao(),
+                        c.getObservacao() != null ? c.getObservacao() : ""));
             }
             rodape(bw, dados.size());
         }

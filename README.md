@@ -92,17 +92,22 @@ br.edu.unialfa
 
 ## Configuração do Banco de Dados
 
-**1. Criar o banco e as tabelas** (arquivo `src/main/resources/sql/create_tables.sql`):
+O schema do banco é gerenciado pelas **migrations do módulo Node.js** (`Hackathon-api`).
+Execute-as antes de iniciar o Back Office:
 
-```sql
-CREATE DATABASE IF NOT EXISTS portal_estagios
-    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE portal_estagios;
+```bash
+# No diretório Hackathon-api:
+npm run migration:run
 ```
 
-**2. Executar também** `src/main/resources/sql/usuarios.sql` para criar a tabela de usuários e os acessos iniciais.
+Em seguida, popule com os dados iniciais (usuários institucionais + dados de teste):
 
-**3. Configurar a conexão** em `src/main/resources/db.properties`:
+```bash
+# No MySQL, após as migrations:
+source src/main/resources/sql/setup_completo.sql
+```
+
+**Configurar a conexão** em `src/main/resources/db.properties`:
 
 ```properties
 db.url=jdbc:mysql://localhost:3306/portal_estagios?useSSL=false&serverTimezone=America/Sao_Paulo&allowPublicKeyRetrieval=true

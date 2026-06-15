@@ -1,10 +1,17 @@
 -- =============================================================
--- PORTAL DE ESTÁGIOS UNIALFA — Script de instalação completo
+-- PORTAL DE ESTÁGIOS UNIALFA — Seed de dados iniciais
 -- =============================================================
--- Execute este arquivo UMA VEZ para criar o banco, as tabelas
--- e inserir os dados iniciais (usuários padrão + dados de teste).
+-- IMPORTANTE: Este arquivo contém APENAS dados de seed (INSERTs).
+-- A criação do schema (tabelas, FKs, índices) é responsabilidade
+-- das migrations do módulo Node.js (Hackathon-api).
 --
--- Senhas armazenadas como hash SHA-256:
+-- Ordem correta de execução:
+--   1. Criar o banco:  CREATE DATABASE portal_estagios CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+--   2. Rodar migrations Node: npm run migration:run   (cria todas as tabelas)
+--   3. Rodar este arquivo:    fonte única de seeds compatíveis com o back office Java
+--
+-- Senhas armazenadas como hash SHA-256 puro (sem salt) — formato legado
+-- suportado pelo módulo Node e pelo SenhaUtil.java (verificação retrocompatível):
 --   admin123    => 240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9
 --   coord123    => 8c63a2fc2b14d8ae6f9d0bf2e2c4227ac2dc4bd84768e1259226b0c3d84f1c65
 --   op123       => 6a3ef924cb19135103c1e5697a04a926209911a8cd45734773fac25454e691a0
@@ -12,105 +19,7 @@
 --   empresa@123 => 4155fd5d166f6447b2cb103eba01a30aa5f3e3aac2f484634d7ac3c4634152ee
 -- =============================================================
 
-CREATE DATABASE IF NOT EXISTS portal_estagios
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
 USE portal_estagios;
-
--- =============================================================
--- TABELAS
--- =============================================================
-
-CREATE TABLE IF NOT EXISTS usuarios (
-    id        INT          AUTO_INCREMENT PRIMARY KEY,
-    nome      VARCHAR(100) NOT NULL,
-    login     VARCHAR(100) NOT NULL UNIQUE,
-    senha     VARCHAR(100) NOT NULL,
-    perfil    VARCHAR(20)  NOT NULL DEFAULT 'OPERADOR',
-    ativo     BOOLEAN      NOT NULL DEFAULT TRUE,
-    createdAt TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updatedAt TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS alunos (
-    id          INT          AUTO_INCREMENT PRIMARY KEY,
-    nome        VARCHAR(255) NOT NULL,
-    email       VARCHAR(255) NOT NULL UNIQUE,
-    telefone    VARCHAR(20)  NULL,
-    curso       VARCHAR(100) NOT NULL,
-    periodo     INT          NOT NULL,
-    aptoEstagio BOOLEAN      NOT NULL DEFAULT FALSE,
-    usuarioId   INT          NULL,
-    createdAt   DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updatedAt   DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)
-);
-
-CREATE TABLE IF NOT EXISTS empresas (
-    id           INT          AUTO_INCREMENT PRIMARY KEY,
-    razaoSocial  VARCHAR(255) NOT NULL,
-    nomeFantasia VARCHAR(255) NOT NULL,
-    cnpj         VARCHAR(18)  NOT NULL UNIQUE,
-    email        VARCHAR(255) NOT NULL UNIQUE,
-    telefone     VARCHAR(20)  NOT NULL,
-    status       ENUM('PENDENTE','APROVADA','BLOQUEADA') NOT NULL DEFAULT 'PENDENTE',
-    usuarioId    INT          NULL,
-    createdAt    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updatedAt    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)
-);
-
-CREATE TABLE IF NOT EXISTS vagas (
-    id           INT            AUTO_INCREMENT PRIMARY KEY,
-    titulo       VARCHAR(255)   NOT NULL,
-    descricao    TEXT           NOT NULL,
-    requisitos   TEXT           NOT NULL,
-    area         VARCHAR(120)   NULL,
-    local        VARCHAR(160)   NULL,
-    cargaHoraria VARCHAR(60)    NULL,
-    atividades   TEXT           NULL,
-    bolsa        DECIMAL(10,2)  NOT NULL,
-    modalidade   ENUM('PRESENCIAL','REMOTO','HIBRIDO') NOT NULL,
-    status       ENUM('ATIVA','ENCERRADA')             NOT NULL DEFAULT 'ATIVA',
-    empresaId    INT            NOT NULL,
-    createdAt    DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updatedAt    DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_vaga_empresa FOREIGN KEY (empresaId) REFERENCES empresas (id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS candidaturas (
-    id              INT  AUTO_INCREMENT PRIMARY KEY,
-    alunoId         INT  NOT NULL,
-    vagaId          INT  NOT NULL,
-    status          ENUM('PENDENTE','EM_ANALISE','APROVADA','REPROVADA') NOT NULL DEFAULT 'PENDENTE',
-    observacao      TEXT NULL,
-    dataCandidatura DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_cand_aluno FOREIGN KEY (alunoId) REFERENCES alunos (id) ON DELETE CASCADE,
-    CONSTRAINT fk_cand_vaga  FOREIGN KEY (vagaId)  REFERENCES vagas  (id) ON DELETE CASCADE,
-    INDEX idx_cand_aluno  (alunoId),
-    INDEX idx_cand_vaga   (vagaId),
-    INDEX idx_cand_status (status)
-);
-
-CREATE TABLE IF NOT EXISTS notificacoes (
-    id        INT          AUTO_INCREMENT PRIMARY KEY,
-    alunoId   INT          NOT NULL,
-    titulo    VARCHAR(255) NOT NULL,
-    mensagem  TEXT         NOT NULL,
-    lida      BOOLEAN      NOT NULL DEFAULT FALSE,
-    createdAt DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_notif_aluno FOREIGN KEY (alunoId) REFERENCES alunos (id) ON DELETE CASCADE,
-    INDEX idx_notif_aluno (alunoId)
-);
-
--- FKs de usuarioId (adicionadas após criação das tabelas)
-ALTER TABLE alunos
-    ADD CONSTRAINT fk_aluno_usuario
-    FOREIGN KEY (usuarioId) REFERENCES usuarios (id) ON DELETE SET NULL;
-
-ALTER TABLE empresas
-    ADD CONSTRAINT fk_empresa_usuario
-    FOREIGN KEY (usuarioId) REFERENCES usuarios (id) ON DELETE SET NULL;
-
 
 -- =============================================================
 -- USUÁRIOS DO BACK OFFICE (admin, coordenador, operador)
@@ -140,7 +49,6 @@ WHERE NOT EXISTS (SELECT 1 FROM usuarios WHERE login = 'operador');
 -- Cada empresa tem um usuário vinculado (login = email, senha = empresa@123)
 -- =============================================================
 
--- Usuários das empresas
 INSERT INTO usuarios (nome, login, senha, perfil, ativo) VALUES
 ('Tech Solutions Ltda.',    'contato@techsol.com.br',      '4155fd5d166f6447b2cb103eba01a30aa5f3e3aac2f484634d7ac3c4634152ee', 'EMPRESA', TRUE),
 ('Inova Systems S.A.',      'rh@inovasys.com.br',          '4155fd5d166f6447b2cb103eba01a30aa5f3e3aac2f484634d7ac3c4634152ee', 'EMPRESA', TRUE),
@@ -149,7 +57,6 @@ INSERT INTO usuarios (nome, login, senha, perfil, ativo) VALUES
 ('Mega Corp S.A.',          'contato@megacorp.com.br',     '4155fd5d166f6447b2cb103eba01a30aa5f3e3aac2f484634d7ac3c4634152ee', 'EMPRESA', TRUE);
 
 -- Empresas vinculadas aos usuários acima
--- Telefones armazenados somente com dígitos (mesmo padrão do portal/API)
 INSERT INTO empresas (razaoSocial, nomeFantasia, cnpj, email, telefone, status, usuarioId) VALUES
 ('Tech Solutions Ltda.',    'TechSol',    '12.345.678/0001-90', 'contato@techsol.com.br',  '4130001111', 'APROVADA',  (SELECT id FROM usuarios WHERE login = 'contato@techsol.com.br')),
 ('Inova Systems S.A.',      'InovaSys',   '23.456.789/0001-01', 'rh@inovasys.com.br',       '4130002222', 'APROVADA',  (SELECT id FROM usuarios WHERE login = 'rh@inovasys.com.br')),
@@ -163,7 +70,6 @@ INSERT INTO empresas (razaoSocial, nomeFantasia, cnpj, email, telefone, status, 
 -- Cada aluno tem um usuário vinculado (login = email, senha = aluno@123)
 -- =============================================================
 
--- Usuários dos alunos
 INSERT INTO usuarios (nome, login, senha, perfil, ativo) VALUES
 ('Ana Paula Souza',   'ana.souza@aluno.unialfa.com.br',       '4dfef90f3bb5a68acaa234f9963bfef9199080219cb571147579a38e194dae24', 'ALUNO', TRUE),
 ('Bruno Carvalho',    'bruno.carvalho@aluno.unialfa.com.br',  '4dfef90f3bb5a68acaa234f9963bfef9199080219cb571147579a38e194dae24', 'ALUNO', TRUE),
@@ -174,8 +80,6 @@ INSERT INTO usuarios (nome, login, senha, perfil, ativo) VALUES
 ('Gabriela Oliveira', 'gabriela.oliveira@aluno.unialfa.com.br','4dfef90f3bb5a68acaa234f9963bfef9199080219cb571147579a38e194dae24', 'ALUNO', TRUE),
 ('Henrique Costa',    'henrique.costa@aluno.unialfa.com.br',  '4dfef90f3bb5a68acaa234f9963bfef9199080219cb571147579a38e194dae24', 'ALUNO', TRUE);
 
--- Alunos vinculados aos usuários acima
--- Telefones somente com dígitos
 INSERT INTO alunos (nome, email, telefone, curso, periodo, aptoEstagio, usuarioId) VALUES
 ('Ana Paula Souza',   'ana.souza@aluno.unialfa.com.br',         '44991010001', 'Ciencia da Computacao',      7, TRUE,  (SELECT id FROM usuarios WHERE login = 'ana.souza@aluno.unialfa.com.br')),
 ('Bruno Carvalho',    'bruno.carvalho@aluno.unialfa.com.br',    '44991010002', 'Sistemas de Informacao',     6, TRUE,  (SELECT id FROM usuarios WHERE login = 'bruno.carvalho@aluno.unialfa.com.br')),
@@ -189,8 +93,6 @@ INSERT INTO alunos (nome, email, telefone, curso, periodo, aptoEstagio, usuarioI
 
 -- =============================================================
 -- DADOS DE TESTE — VAGAS
--- Referencia os IDs das empresas na ordem de inserção acima:
---   1 = TechSol, 2 = InovaSys, 3 = StartupDev, 4 = Alpha, 5 = MegaCorp
 -- =============================================================
 
 INSERT INTO vagas (titulo, descricao, requisitos, area, local, cargaHoraria, atividades, bolsa, modalidade, status, empresaId) VALUES
@@ -245,46 +147,37 @@ INSERT INTO vagas (titulo, descricao, requisitos, area, local, cargaHoraria, ati
 
 -- =============================================================
 -- DADOS DE TESTE — CANDIDATURAS
--- Referencia alunos e vagas pelos emails/CNPJs para evitar IDs hardcoded
 -- =============================================================
 
 INSERT INTO candidaturas (alunoId, vagaId, dataCandidatura, status) VALUES
--- Ana → Dev Java Jr.        (APROVADA)
 ((SELECT id FROM alunos WHERE email = 'ana.souza@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Desenvolvedor Java Jr.'),
  '2024-03-01', 'APROVADA'),
 
--- Bruno → Dev Java Jr.      (EM_ANALISE)
 ((SELECT id FROM alunos WHERE email = 'bruno.carvalho@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Desenvolvedor Java Jr.'),
  '2024-03-02', 'EM_ANALISE'),
 
--- Ana → Analista Dados       (PENDENTE)
 ((SELECT id FROM alunos WHERE email = 'ana.souza@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Analista de Dados Jr.'),
  '2024-03-03', 'PENDENTE'),
 
--- Daniel → Front-End         (APROVADA)
 ((SELECT id FROM alunos WHERE email = 'daniel.martins@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Estagio Front-End'),
  '2024-03-04', 'APROVADA'),
 
--- Felipe → DevOps            (EM_ANALISE)
 ((SELECT id FROM alunos WHERE email = 'felipe.santos@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'DevOps Trainee'),
  '2024-03-05', 'EM_ANALISE'),
 
--- Gabriela → Front-End       (PENDENTE)
 ((SELECT id FROM alunos WHERE email = 'gabriela.oliveira@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Estagio Front-End'),
  '2024-03-06', 'PENDENTE'),
 
--- Bruno → DevOps             (REPROVADA)
 ((SELECT id FROM alunos WHERE email = 'bruno.carvalho@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'DevOps Trainee'),
  '2024-03-07', 'REPROVADA'),
 
--- Daniel → Suporte TI        (PENDENTE)
 ((SELECT id FROM alunos WHERE email = 'daniel.martins@aluno.unialfa.com.br'),
  (SELECT id FROM vagas WHERE titulo = 'Suporte TI'),
  '2024-03-08', 'PENDENTE');
