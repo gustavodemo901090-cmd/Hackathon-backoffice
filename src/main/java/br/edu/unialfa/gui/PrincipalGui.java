@@ -228,7 +228,7 @@ public class PrincipalGui extends JFrame {
         if (janelaAtiva(janelaCandidaturas)) {
             janelaCandidaturas.toFront();
         } else {
-            janelaCandidaturas = new CandidaturaGui(novoCandidaturaService(), novoAlunoService(), novoVagaService());
+            janelaCandidaturas = new CandidaturaGui(novoCandidaturaService());
             janelaCandidaturas.setVisible(true);
         }
     }
