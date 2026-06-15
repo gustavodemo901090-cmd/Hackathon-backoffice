@@ -222,21 +222,21 @@ As capturas de tela abaixo demonstram as principais funcionalidades do sistema e
 ### Tela de Cadastro de Alunos
 Formulário de cadastro com lista de alunos, pesquisa por nome, seleção automática de dados ao clicar na tabela e ações de marcar apto/inapto, excluir e importar TXT.
 
-![Cadastro de Alunos — aluno Carlos Santos selecionado, dados preenchidos automaticamente no formulário](src\main\resources\images\image3.png)
+![Cadastro de Alunos — aluno Carlos Santos selecionado, dados preenchidos automaticamente no formulário](src/main/resources/images/image3.png)
 
 ### Confirmação de Exclusão
 Diálogo de confirmação exibido antes de excluir qualquer registro, prevenindo remoções acidentais.
 
-![Diálogo de confirmação para excluir a aluna Maria Oliveira](src\main\resources\images\image2.png)
+![Diálogo de confirmação para excluir a aluna Maria Oliveira](src/main/resources/images/image2.png)
 
 ### Gestão de Empresas
 Tela de leitura dos dados da empresa selecionada com ações de Aprovar, Bloquear e Reativar.
 
-![Gestão de Empresas — empresa Inovação Digital S.A. selecionada](src\main\resources\images\image.png)
+![Gestão de Empresas — empresa Inovação Digital S.A. selecionada](src/main/resources/images/image.png)
 
 ### Menu Principal — Cadastros
 Menu com as opções Alunos, Empresas, Vagas e Candidaturas.
 
-![Menu Cadastros aberto na janela principal do portal](src\main\resources\images\image4.png)
+![Menu Cadastros aberto na janela principal do portal](src/main/resources/images/image4.png)
 
 > As evidências demonstram: listagem tabular com ordenação, preenchimento automático do formulário ao selecionar um registro, confirmação antes de ações destrutivas e botões coloridos para distinção visual rápida das ações disponíveis.
