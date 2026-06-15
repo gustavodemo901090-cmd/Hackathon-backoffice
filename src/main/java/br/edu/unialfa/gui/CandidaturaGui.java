@@ -1,34 +1,28 @@
 package br.edu.unialfa.gui;
 
 import br.edu.unialfa.model.Candidatura;
-import br.edu.unialfa.model.StatusCandidatura;
-import br.edu.unialfa.service.AlunoService;
 import br.edu.unialfa.service.CandidaturaService;
-import br.edu.unialfa.service.VagaService;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class CandidaturaGui extends JFrame implements PainelDefault {
 
     private final CandidaturaService candidaturaService;
 
     private JTable table = new JTable();
+    private JComboBox<String> empresaFiltroCombo = new JComboBox<>();
+    private JButton atualizarButton = new JButton("Atualizar");
 
-    private JButton analiseButton  = new JButton("Em Analise");
-    private JButton aprovarButton  = new JButton("Aprovar");
-    private JButton reprovarButton = new JButton("Reprovar");
-
+    private List<Candidatura> todasCandidaturas = new ArrayList<>();
     private List<Candidatura> candidaturasExibidas = new ArrayList<>();
-    private Candidatura candidaturaSelecionada;
+    private boolean atualizandoFiltro = false;
 
-    public CandidaturaGui(CandidaturaService candidaturaService,
-                          AlunoService alunoService,
-                          VagaService vagaService) {
+    public CandidaturaGui(CandidaturaService candidaturaService) {
         this.candidaturaService = candidaturaService;
         setTitle("Consulta de Candidaturas");
         setSize(1100, 580);
@@ -36,33 +30,28 @@ public class CandidaturaGui extends JFrame implements PainelDefault {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         buildTablePanel();
-
         carregarTabela();
-        table.getSelectionModel().addListSelectionListener(this::selecionarRegistro);
     }
 
     private void buildTablePanel() {
         JPanel tablePanel = new JPanel(new BorderLayout(5, 5));
         tablePanel.setBorder(BorderFactory.createTitledBorder("Lista de Candidaturas"));
 
+        JPanel filtroPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        filtroPanel.add(new JLabel("Filtrar por Empresa:"));
+        empresaFiltroCombo.setPreferredSize(new Dimension(260, 25));
+        empresaFiltroCombo.addActionListener(e -> aplicarFiltro());
+        filtroPanel.add(empresaFiltroCombo);
+
+        estilizarBotao(atualizarButton, new Color(0, 100, 180));
+        atualizarButton.addActionListener(e -> carregarTabela());
+        filtroPanel.add(Box.createHorizontalStrut(10));
+        filtroPanel.add(atualizarButton);
+
         configurarTabela(table);
 
-        estilizarBotao(analiseButton,  new Color(0, 100, 180));
-        estilizarBotao(aprovarButton,  new Color(25, 130, 56));
-        estilizarBotao(reprovarButton, new Color(180, 30, 30));
-
-        analiseButton.addActionListener(e  -> alterarStatus(StatusCandidatura.EM_ANALISE));
-        aprovarButton.addActionListener(e  -> alterarStatus(StatusCandidatura.APROVADA));
-        reprovarButton.addActionListener(e -> alterarStatus(StatusCandidatura.REPROVADA));
-
-        JPanel acoes = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        acoes.setBorder(BorderFactory.createTitledBorder("Alterar status da candidatura selecionada"));
-        acoes.add(analiseButton);
-        acoes.add(aprovarButton);
-        acoes.add(reprovarButton);
-
+        tablePanel.add(filtroPanel, BorderLayout.NORTH);
         tablePanel.add(new JScrollPane(table), BorderLayout.CENTER);
-        tablePanel.add(acoes, BorderLayout.SOUTH);
 
         add(tablePanel, BorderLayout.CENTER);
     }
@@ -86,33 +75,51 @@ public class CandidaturaGui extends JFrame implements PainelDefault {
         return model;
     }
 
-    private void selecionarRegistro(ListSelectionEvent e) {
-        if (e.getValueIsAdjusting()) return;
-        int row = table.getSelectedRow();
-        if (row < 0) { candidaturaSelecionada = null; return; }
-        candidaturaSelecionada = candidaturasExibidas.get(table.convertRowIndexToModel(row));
+    private void popularFiltroEmpresas() {
+        atualizandoFiltro = true;
+        String selecaoAtual = (String) empresaFiltroCombo.getSelectedItem();
+        empresaFiltroCombo.removeAllItems();
+        empresaFiltroCombo.addItem("Todas as Empresas");
+        todasCandidaturas.stream()
+            .filter(c -> c.getVaga() != null && c.getVaga().getEmpresa() != null)
+            .map(c -> c.getVaga().getEmpresa().getRazaoSocial())
+            .distinct()
+            .sorted()
+            .forEach(empresaFiltroCombo::addItem);
+        if (selecaoAtual != null && !"Todas as Empresas".equals(selecaoAtual)) {
+            for (int i = 0; i < empresaFiltroCombo.getItemCount(); i++) {
+                if (selecaoAtual.equals(empresaFiltroCombo.getItemAt(i))) {
+                    empresaFiltroCombo.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+        atualizandoFiltro = false;
+        aplicarFiltro();
     }
 
-    private void alterarStatus(StatusCandidatura novoStatus) {
-        if (candidaturaSelecionada == null) {
-            JOptionPane.showMessageDialog(this, "Selecione uma candidatura na tabela.", "Aviso", JOptionPane.WARNING_MESSAGE);
-            return;
+    private void aplicarFiltro() {
+        if (atualizandoFiltro) return;
+        String empresaSelecionada = (String) empresaFiltroCombo.getSelectedItem();
+        if (empresaSelecionada == null || "Todas as Empresas".equals(empresaSelecionada)) {
+            candidaturasExibidas = new ArrayList<>(todasCandidaturas);
+        } else {
+            candidaturasExibidas = todasCandidaturas.stream()
+                .filter(c -> c.getVaga() != null && c.getVaga().getEmpresa() != null &&
+                             empresaSelecionada.equals(c.getVaga().getEmpresa().getRazaoSocial()))
+                .collect(Collectors.toList());
         }
-        try {
-            candidaturaService.alterarStatus(candidaturaSelecionada.getId(), novoStatus);
-            JOptionPane.showMessageDialog(this, "Status alterado para: " + novoStatus.getDescricao(), "Sucesso", JOptionPane.INFORMATION_MESSAGE);
-            carregarTabela();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
-        }
+        table.setModel(getTableModel());
     }
 
     private void carregarTabela() {
         try {
-            candidaturasExibidas = candidaturaService.listarTodas();
-            table.setModel(getTableModel());
+            todasCandidaturas = candidaturaService.listarTodas();
+            popularFiltroEmpresas();
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Erro ao carregar candidaturas:\n" + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                "Erro ao carregar candidaturas:\n" + ex.getMessage(),
+                "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
